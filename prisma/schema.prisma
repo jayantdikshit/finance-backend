@@ -1,0 +1,63 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Requirement 1: Specific Roles & Status
+enum Role {
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id           String            @id @default(uuid())
+  email        String            @unique
+  password     String
+  name         String
+  role         Role              @default(VIEWER)
+  status       Status            @default(ACTIVE)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  
+  // Relationship
+  records      FinancialRecord[]
+}
+
+// Requirement 2: Financial Data Fields
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model FinancialRecord {
+  id          String          @id @default(uuid())
+  amount      Float
+  type        TransactionType
+  category    String
+  date        DateTime        @default(now())
+  description String?         // Same as 'Notes' in requirements
+  
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  // Foreign Key
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Optimization for Requirement 2 (Filtering)
+  @@index([date])
+  @@index([category])
+  @@index([type])
+}
